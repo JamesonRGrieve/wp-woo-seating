@@ -158,9 +158,9 @@ final class EventsPage
     {
         $id = Stored::number($_POST['event'] ?? 0);
         $before = Events::any($id);
-        $plan = json_decode(Stored::text(wp_unslash($_POST['plan'] ?? '')), true);
+        $plan = Stored::list(json_decode(Stored::text(wp_unslash($_POST['plan'] ?? '')), true));
         [$saved, $result] = [0, 'failed'];
-        if (current_user_can(self::RIGHT) && wp_verify_nonce(Stored::text($_POST['_wpnonce'] ?? ''), self::SAVE . $id) !== false && is_array($plan) && ($id === 0 || $before !== null)) {
+        if (current_user_can(self::RIGHT) && wp_verify_nonce(Stored::text($_POST['_wpnonce'] ?? ''), self::SAVE . $id) !== false && $plan !== [] && ($id === 0 || $before !== null)) {
             $drawn = Plan::read($plan);
             $needed = array_intersect_key($before->plan->places ?? [], array_filter(Claims::of($id), static fn(Claim $claim): bool => $claim->order > 0 && $claim->state(gmdate('Y-m-d H:i:s'), '') !== State::Free));
             $kept = $drawn->keeping($needed);

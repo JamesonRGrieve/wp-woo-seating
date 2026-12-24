@@ -58,7 +58,7 @@
     ["ArrowDown", [0, 1]]
   ]);
   var part = (length, whole) => `${String(length / whole * 100)}%`;
-  function valueOf(field) {
+  function entered(field) {
     if (field instanceof HTMLInputElement && field.type === "checkbox") {
       return field.checked;
     }
@@ -120,15 +120,15 @@
     chosen = /* @__PURE__ */ new Set();
     drag = null;
     changed = false;
-    field(name_) {
-      return this.root.querySelector(`[data-seatmap-field="${name_}"]`);
+    field(what) {
+      return this.root.querySelector(`[data-seatmap-field="${what}"]`);
     }
-    setting(name_) {
-      return this.root.querySelector(`[data-seatmap-setting="${name_}"]`)?.value ?? "";
+    setting(what) {
+      return this.root.querySelector(`[data-seatmap-setting="${what}"]`)?.value ?? "";
     }
     /** Whole numbers from 1. */
-    count(name_) {
-      return Math.max(1, Math.round(Number(this.setting(name_))));
+    count(what) {
+      return Math.max(1, Math.round(Number(this.setting(what))));
     }
     selected() {
       return this.plan.places.filter(({ id }) => this.chosen.has(id));
@@ -181,7 +181,7 @@
       const { seatmapField: property, seatmapSize: size } = target.dataset;
       if (property !== void 0) {
         for (const place of this.selected()) {
-          Object.assign(place, { [property]: valueOf(target) });
+          Object.assign(place, { [property]: entered(target) });
         }
       } else if (size === "width" || size === "height") {
         this.plan[size] = Math.max(1, Number(target.value));
@@ -201,7 +201,7 @@
       this.save();
     }
     act(button) {
-      switch (button?.dataset.seatmapDo) {
+      switch (button?.dataset.seatmapDo ?? "") {
         case "add":
           this.add();
           break;
@@ -212,7 +212,7 @@
           this.remove();
           break;
         case "picture":
-          this.pickPicture(button.textContent);
+          this.pickPicture(button?.textContent ?? "");
           break;
         case "bare":
           this.plan.picture = 0;

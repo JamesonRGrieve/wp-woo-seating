@@ -58,14 +58,13 @@ final class EventsPageTest extends ShopTestCase
         $event = Events::find((int) ($found[1] ?? 0));
         self::assertSame(["O'Brien Fair", 'Stall', 4, 500], [$event?->title, $event?->word, $event?->most, $event?->plan->width]);
 
-        $this->save(0, '{}', ['title' => ' ']);
+        $this->save(0, '{"width":1}', ['title' => ' ']);
         self::assertSame('Event', Events::all()[0]->title ?? '');
     }
 
     public function testTheEditorShowsWhatIsStored(): void
     {
         $picture = wp_insert_attachment(['post_mime_type' => 'image/png', 'post_title' => 'Hall'], 'hall.png');
-        self::assertIsInt($picture);
         $plan = ['width' => 200, 'height' => 100, 'picture' => $picture, 'places' => [
             ['id' => 'b1', 'name' => 'C:\\new "<B1>"', 'x' => 50, 'y' => 50, 'width' => 20, 'height' => 10, 'product' => $this->product],
         ]];
@@ -111,12 +110,12 @@ final class EventsPageTest extends ShopTestCase
     {
         $this->save($this->event, '{"places":');
         self::assertStringEndsWith('result=failed', $this->target);
-        $this->save(987654, '{}');
+        $this->save(987654, '{"width":1}');
         self::assertStringEndsWith('result=failed', $this->target);
-        $this->save($this->event, '{}', ['_wpnonce' => 'wrong']);
+        $this->save($this->event, '{"width":1}', ['_wpnonce' => 'wrong']);
         self::assertStringEndsWith('result=failed', $this->target);
         wp_set_current_user(0);
-        $this->save($this->event, '{}');
+        $this->save($this->event, '{"width":1}');
         self::assertStringEndsWith('result=failed', $this->target);
         self::assertCount(3, Events::find($this->event)->plan->places ?? []);
     }

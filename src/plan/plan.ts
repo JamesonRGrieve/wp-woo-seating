@@ -21,7 +21,7 @@ export interface Plan {
 	places: Place[]
 }
 
-export interface Block {
+interface Block {
 	first: string
 	rows: number
 	columns: number

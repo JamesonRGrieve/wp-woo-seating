@@ -26,19 +26,19 @@ const page = `<form><div data-seatmap-editor='{"7":"Booth"}'><textarea>${JSON.st
 let productChanged: () => void = vi.fn()
 const media = vi.fn<Window['wp']['media']>()
 
-const find = <T extends Element = HTMLInputElement>(selector: string): T => {
-	const found = document.querySelector<T>(selector)
+const find = (selector: string): HTMLInputElement => {
+	const found = document.querySelector<HTMLInputElement>(selector)
 	if (found === null) {
 		throw new Error(`${selector} is not on the page`)
 	}
 	return found
 }
-const stored = (): Plan => JSON.parse(find<HTMLTextAreaElement>('textarea').value) as Plan
+const stored = (): Plan => JSON.parse(find('textarea').value) as Plan
 const names = (): string[] => stored().places.map(({ name }) => name)
 const chosen = (): (string | null)[] =>
 	[...document.querySelectorAll('[aria-pressed="true"]')].map(({ textContent }) => textContent)
 const act = (what: string): void => {
-	find<HTMLElement>(`[data-seatmap-do="${what}"]`).click()
+	find(`[data-seatmap-do="${what}"]`).click()
 }
 const pointer = (target: EventTarget, kind: string, more: PointerEventInit = {}): void => {
 	target.dispatchEvent(new PointerEvent(kind, { bubbles: true, ...more }))
@@ -90,7 +90,7 @@ describe('the editor of a plan', () => {
 	})
 
 	it('draws every place where it is', () => {
-		const booth = find<HTMLElement>('[data-place="b2"]')
+		const booth = find('[data-place="b2"]')
 
 		expect(booth.textContent).toBe('B2')
 		expect(booth.title).toBe('B2, Hall A, Booth')
@@ -105,7 +105,7 @@ describe('the editor of a plan', () => {
 
 		expect(chosen()).toStrictEqual(['B2'])
 		expect(find('[data-seatmap-field="section"]').value).toBe('Hall A')
-		expect(find<HTMLSelectElement>('select').value).toBe('7')
+		expect(find('select').value).toBe('7')
 
 		type('[data-seatmap-field="name"]', 'Corner')
 		type('[data-seatmap-field="width"]', '-5')
@@ -153,9 +153,9 @@ describe('the editor of a plan', () => {
 	it('works with the keyboard', () => {
 		expect(key('b1', 'ArrowLeft').defaultPrevented).toBe(false)
 
-		find<HTMLElement>('[data-place="b1"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+		find('[data-place="b1"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
 		expect(chosen()).toStrictEqual([])
-		find<HTMLElement>('[data-place="b1"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
+		find('[data-place="b1"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
 		expect(chosen()).toStrictEqual(['B1'])
 		expect(key('b1', 'ArrowDown').defaultPrevented).toBe(true)
 		key('b1', 'x')
@@ -183,13 +183,13 @@ describe('the editor of a plan', () => {
 
 	it('sells another product', () => {
 		press('st')
-		find<HTMLSelectElement>('select').replaceChildren(new Option('Table', '9', true, true))
+		find('select').replaceChildren(new Option('Table', '9', true, true))
 		productChanged()
 
 		expect(stored().places[2]).toMatchObject({ product: 9 })
-		expect(find<HTMLElement>('[data-place="st"]').title).toBe('Stage, Table')
+		expect(find('[data-place="st"]').title).toBe('Stage, Table')
 
-		find<HTMLSelectElement>('select').replaceChildren()
+		find('select').replaceChildren()
 		productChanged()
 		expect(stored().places[2]).toMatchObject({ product: 0 })
 	})
@@ -213,11 +213,11 @@ describe('the editor of a plan', () => {
 
 		expect(stored()).toMatchObject({ picture: 12, width: 400, height: 300 })
 		expect(find('[data-seatmap-size="height"]').value).toBe('300')
-		expect(find<HTMLElement>('[data-seatmap-canvas]').style.backgroundImage).toContain('hall.png')
+		expect(find('[data-seatmap-canvas]').style.backgroundImage).toContain('hall.png')
 
 		act('bare')
 		expect(stored().picture).toBe(0)
-		expect(find<HTMLElement>('[data-seatmap-canvas]').style.backgroundImage).toBe('')
+		expect(find('[data-seatmap-canvas]').style.backgroundImage).toBe('')
 	})
 
 	it('warns before changes are lost, but not when they are saved', () => {
@@ -226,7 +226,7 @@ describe('the editor of a plan', () => {
 		key('b1', 'ArrowUp')
 		expect(leave()).toBe(true)
 
-		find<HTMLFormElement>('form').dispatchEvent(new Event('submit'))
+		find('form').dispatchEvent(new Event('submit'))
 		expect(leave()).toBe(false)
 	})
 })

@@ -42,7 +42,7 @@ const ARROWS = new Map([
 
 const part = (length: number, whole: number): string => `${String((length / whole) * 100)}%`
 
-function valueOf(field: Field): boolean | number | string {
+function entered(field: Field): boolean | number | string {
 	if (field instanceof HTMLInputElement && field.type === 'checkbox') {
 		return field.checked
 	}
@@ -108,17 +108,17 @@ class Editor {
 		this.fill()
 	}
 
-	private field(name_: string): Field | null {
-		return this.root.querySelector<Field>(`[data-seatmap-field="${name_}"]`)
+	private field(what: string): Field | null {
+		return this.root.querySelector<Field>(`[data-seatmap-field="${what}"]`)
 	}
 
-	private setting(name_: string): string {
-		return this.root.querySelector<HTMLInputElement>(`[data-seatmap-setting="${name_}"]`)?.value ?? ''
+	private setting(what: string): string {
+		return this.root.querySelector<HTMLInputElement>(`[data-seatmap-setting="${what}"]`)?.value ?? ''
 	}
 
 	/** Whole numbers from 1. */
-	private count(name_: string): number {
-		return Math.max(1, Math.round(Number(this.setting(name_))))
+	private count(what: string): number {
+		return Math.max(1, Math.round(Number(this.setting(what))))
 	}
 
 	private selected(): Place[] {
@@ -181,7 +181,7 @@ class Editor {
 		const { seatmapField: property, seatmapSize: size } = target.dataset
 		if (property !== undefined) {
 			for (const place of this.selected()) {
-				Object.assign(place, { [property]: valueOf(target) })
+				Object.assign(place, { [property]: entered(target) })
 			}
 		} else if (size === 'width' || size === 'height') {
 			this.plan[size] = Math.max(1, Number(target.value))
@@ -203,7 +203,7 @@ class Editor {
 	}
 
 	private act(button: HTMLElement | null): void {
-		switch (button?.dataset.seatmapDo) {
+		switch (button?.dataset.seatmapDo ?? '') {
 			case 'add':
 				this.add()
 				break
@@ -214,7 +214,7 @@ class Editor {
 				this.remove()
 				break
 			case 'picture':
-				this.pickPicture(button.textContent)
+				this.pickPicture(button?.textContent ?? '')
 				break
 			case 'bare':
 				this.plan.picture = 0
