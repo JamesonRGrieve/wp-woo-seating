@@ -17,7 +17,7 @@ final class OrdersTest extends ShopTestCase
     {
         $order = $this->order('b1', 'b2');
         self::assertSame([State::Yours, State::Held], [$this->state('b1'), $this->state('b1', 'bob')]);
-        self::assertSame('Booth: B1', self::line($order));
+        self::assertSame(['B1', 'B2'], array_values(array_map(static fn(\WC_Order_Item $item): mixed => $item->get_meta('Booth'), $order->get_items())));
         self::cart()->empty_cart();
         self::assertSame(State::Held, $this->state('b1', 'bob'), 'some payments take a while after the cart is empty');
 
@@ -133,7 +133,7 @@ final class OrdersTest extends ShopTestCase
         $order->delete(true);
         self::assertSame(State::Free, $this->state('b1'));
         do_action('woocommerce_untrash_order', 0);
-        do_action('woocommerce_order_status_changed', 0, 'pending', 'processing', null);
+        Orders::changed(0, 'pending', 'processing', null); // some plugins say so without the order
     }
 
     public function testOneOfTwoPlacesRefunded(): void
@@ -194,17 +194,5 @@ final class OrdersTest extends ShopTestCase
         self::assertInstanceOf(\WC_Order::class, $order);
 
         return $order;
-    }
-
-    /** What the first line of an order says about its place. */
-    private static function line(\WC_Order $order): string
-    {
-        foreach ($order->get_items() as $item) {
-            foreach ($item->get_formatted_meta_data('_', true) as $meta) {
-                return $meta->key . ': ' . $meta->value;
-            }
-        }
-
-        return '';
     }
 }

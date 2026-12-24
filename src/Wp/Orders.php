@@ -108,9 +108,11 @@ final class Orders
     public static function refunded(mixed $id): void
     {
         $order = wc_get_order(Stored::number($id));
-        foreach ($order instanceof \WC_Order ? self::places($order) : [] as $item => [$event, $place]) {
-            if ($order->get_qty_refunded_for_item($item) !== 0) {
-                Claims::giveBack($order->get_id(), $event, $place);
+        if ($order instanceof \WC_Order) {
+            foreach (self::places($order) as $item => [$event, $place]) {
+                if ($order->get_qty_refunded_for_item($item) !== 0) {
+                    Claims::giveBack($order->get_id(), $event, $place);
+                }
             }
         }
     }
@@ -187,7 +189,7 @@ final class Orders
             $event = Stored::number($item->get_meta(self::EVENT));
             if ($event > 0) {
                 $place = Stored::text($item->get_meta(self::PLACE));
-                $places[$id] = [$event, $place, Events::find($event)?->plan->places[$place]->name ?? $place];
+                $places[(int) $id] = [$event, $place, Events::find($event)?->plan->places[$place]->name ?? $place];
             }
         }
 

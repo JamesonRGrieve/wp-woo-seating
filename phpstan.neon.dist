@@ -12,3 +12,4 @@ parameters:
         - wp-woo-seating.php
     scanFiles:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+        - vendor/woocommerce/woocommerce/packages/action-scheduler/functions.php

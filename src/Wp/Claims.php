@@ -102,7 +102,11 @@ final class Claims
         return self::find($event, $place)?->state(self::now(), $cart) ?? State::Free;
     }
 
-    /** @return array<string, Claim> by the id of the place, those that have run out included */
+    /**
+     * @return array<string, Claim> by the id of the place, those that have run out included
+     *
+     * @phpstan-impure
+     */
     public static function of(int $event): array
     {
         $wpdb = self::database();

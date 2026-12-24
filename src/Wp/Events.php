@@ -42,9 +42,11 @@ final class Events
         // WordPress takes a level of backslashes away, and JSON needs them. It also cleans HTML for people who may not
         // write all of it, which would break the JSON, so there are no < and & in it.
         $id = wp_insert_post(['ID' => $id, 'post_type' => self::TYPE, 'post_status' => $status === false ? 'publish' : $status, 'post_title' => addslashes($title), 'post_content' => addslashes((string) wp_json_encode($stored, JSON_HEX_TAG | JSON_HEX_AMP))]);
-        delete_post_meta($id, self::PRODUCT);
-        foreach (array_unique(array_map(static fn(Place $place): int => $place->product, Event::read($id, $title, $stored)->plan->places)) as $product) {
-            add_post_meta($id, self::PRODUCT, $product);
+        if ($id > 0) {
+            delete_post_meta($id, self::PRODUCT);
+            foreach (array_unique(array_map(static fn(Place $place): int => $place->product, Event::read($id, $title, $stored)->plan->places)) as $product) {
+                add_post_meta($id, self::PRODUCT, $product);
+            }
         }
 
         return $id;

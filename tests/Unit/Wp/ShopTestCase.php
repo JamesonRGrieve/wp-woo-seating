@@ -8,6 +8,7 @@ namespace SeatMap\Tests\Unit\Wp;
 
 use PHPUnit\Framework\TestCase;
 use SeatMap\State;
+use SeatMap\Stored;
 use SeatMap\Wp\Cart;
 use SeatMap\Wp\Claims;
 use SeatMap\Wp\Events;
@@ -67,7 +68,7 @@ abstract class ShopTestCase extends TestCase
     /** @return list<string> the places in the cart */
     protected static function chosen(): array
     {
-        return array_values(array_map(static fn(array $line): string => is_string($line[Cart::PLACE] ?? null) ? $line[Cart::PLACE] : '', self::cart()->get_cart()));
+        return array_values(array_map(static fn(mixed $line): string => Stored::text(Stored::list($line)[Cart::PLACE] ?? ''), self::cart()->get_cart()));
     }
 
     protected function state(string $place, string $cart = 'ann'): State
@@ -86,7 +87,7 @@ abstract class ShopTestCase extends TestCase
     {
         $said = '';
         foreach (wc_get_notices('error') as $notice) {
-            $said .= is_array($notice) && is_string($notice['notice'] ?? null) ? $notice['notice'] . "\n" : '';
+            $said .= Stored::text(Stored::list($notice)['notice'] ?? '') . "\n";
         }
         wc_clear_notices();
 

@@ -193,16 +193,18 @@ final class CartTest extends ShopTestCase
         self::assertSame(32, strlen($token));
         self::assertSame($token, Cart::token());
 
-        [$session, $cart] = [WC()->session, WC()->cart];
-        WC()->session = null;
-        WC()->cart = null;
+        $kept = ['session' => WC()->session, 'cart' => WC()->cart];
+        foreach (array_keys($kept) as $part) {
+            (new \ReflectionProperty(\WooCommerce::class, $part))->setValue(WC(), null);
+        }
         try {
             self::assertSame('', Cart::token());
             Cart::check();
             Cart::removeAll();
         } finally {
-            WC()->session = $session;
-            WC()->cart = $cart;
+            foreach ($kept as $part => $value) {
+                (new \ReflectionProperty(\WooCommerce::class, $part))->setValue(WC(), $value);
+            }
         }
     }
 }

@@ -39,8 +39,8 @@ final class Cart
     /** Whose places are whose. Empty when nobody is shopping, such as in a background task. */
     public static function token(): string
     {
-        $session = WC()->session;
-        if (!$session instanceof \WC_Session) {
+        $session = self::session();
+        if ($session === null) {
             return '';
         }
         $token = Stored::text($session->get(self::TOKEN));
@@ -56,12 +56,13 @@ final class Cart
     public static function take(): void
     {
         $chosen = Stored::list($_POST[self::CHOSEN] ?? null);
-        if ($chosen === [] || !WC()->cart instanceof \WC_Cart) {
+        $cart = self::current();
+        if ($chosen === [] || $cart === null) {
             return;
         }
         $event = Stored::number($_POST[self::EVENT] ?? 0);
         foreach (array_unique(array_map(Stored::text(...), $chosen)) as $place) {
-            self::add(WC()->cart, $event, $place);
+            self::add($cart, $event, $place);
         }
         wp_safe_redirect(wc_get_cart_url()) && exit;
     }
@@ -81,7 +82,7 @@ final class Cart
     {
         $key = Stored::text($key);
         if ($cart instanceof \WC_Cart && $quantity !== 1 && isset(self::places($cart)[$key])) {
-            $cart->cart_contents[$key]['quantity'] = 1;
+            $cart->cart_contents[$key] = ['quantity' => 1] + Stored::list($cart->cart_contents[$key] ?? []);
         }
     }
 
@@ -105,7 +106,8 @@ final class Cart
 
     public static function removeAll(): void
     {
-        foreach (WC()->cart instanceof \WC_Cart ? self::places(WC()->cart) : [] as [$event, $place]) {
+        $cart = self::current();
+        foreach ($cart === null ? [] : self::places($cart) as [$event, $place]) {
             Claims::release($event, $place, self::token());
         }
     }
@@ -116,8 +118,8 @@ final class Cart
      */
     public static function check(): void
     {
-        $cart = WC()->cart;
-        if (!$cart instanceof \WC_Cart) {
+        $cart = self::current();
+        if ($cart === null) {
             return;
         }
         $lines = $cart->get_cart();
@@ -166,7 +168,31 @@ final class Cart
     /** @return array<string, array{int, string}> by the key of the line */
     private static function places(\WC_Cart $cart): array
     {
-        return array_filter(array_map(self::place(...), $cart->get_cart()), static fn(?array $place): bool => $place !== null);
+        $places = [];
+        foreach (array_map(self::place(...), $cart->get_cart()) as $key => $place) {
+            if ($place !== null) {
+                $places[(string) $key] = $place;
+            }
+        }
+
+        return $places;
+    }
+
+    /** WooCommerce has neither in a background task, whatever its own types say. */
+    private static function current(): ?\WC_Cart
+    {
+        /** @var ?\WC_Cart $cart */
+        $cart = WC()->cart;
+
+        return $cart;
+    }
+
+    private static function session(): ?\WC_Session
+    {
+        /** @var ?\WC_Session $session */
+        $session = WC()->session;
+
+        return $session;
     }
 
     private static function add(\WC_Cart $cart, int $id, string $name): void
