@@ -77,16 +77,14 @@ final class MapTest extends ShopTestCase
 
     public function testTheStyleIsInTheHeadOnlyWhereThereIsAPlan(): void
     {
-        global $post, $wp_query;
-        $wp_query->is_singular = true;
-        $post = new \WP_Post((object) ['ID' => 0, 'post_content' => 'No plan']);
-        Map::early();
-        self::assertFalse(wp_style_is('seatmap'));
-        $post = new \WP_Post((object) ['ID' => 0, 'post_content' => '[seatmap id="1"]']);
-        Map::early();
-        self::assertTrue(wp_style_is('seatmap'));
-        $wp_query->is_singular = false;
-        $post = null;
+        foreach (['No plan' => false, '[seatmap id="1"]' => true] as $content => $styled) {
+            $page = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Fair', 'post_content' => $content]);
+            query_posts(['page_id' => $page]);
+            the_post();
+            Map::early();
+            self::assertSame($styled, wp_style_is('seatmap'), $content);
+        }
+        wp_reset_query();
     }
 
     private function map(): string

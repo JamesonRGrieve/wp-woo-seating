@@ -27,4 +27,16 @@ final readonly class Plan
 
         return new self(max(1, Stored::number($stored['width'] ?? 0)), max(1, Stored::number($stored['height'] ?? 0)), Stored::number($stored['picture'] ?? 0), $places);
     }
+
+    /** @return array{width: int, height: int, picture: int, places: list<array<string, bool|int|string>>} what `read()` reads */
+    public function stored(): array
+    {
+        return ['width' => $this->width, 'height' => $this->height, 'picture' => $this->picture, 'places' => array_values(array_map(static fn(Place $place): array => $place->stored(), $this->places))];
+    }
+
+    /** @param array<string, Place> $places put back where they are missing */
+    public function keeping(array $places): self
+    {
+        return new self($this->width, $this->height, $this->picture, $this->places + $places);
+    }
 }

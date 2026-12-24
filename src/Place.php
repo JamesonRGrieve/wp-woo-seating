@@ -49,4 +49,21 @@ final readonly class Place
             Stored::text($stored['section'] ?? ''),
         );
     }
+
+    /** @return array<string, bool|int|string> what `read()` reads */
+    public function stored(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'x' => $this->x,
+            'y' => $this->y,
+            'width' => $this->width,
+            'height' => $this->height,
+            'round' => $this->round,
+            'turned' => $this->turned,
+            'product' => $this->product,
+            'section' => $this->section,
+        ];
+    }
 }

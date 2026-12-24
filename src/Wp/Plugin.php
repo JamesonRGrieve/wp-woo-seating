@@ -16,5 +16,6 @@ final class Plugin
         add_action('woocommerce_loaded', Cart::register(...));
         add_action('woocommerce_loaded', Orders::register(...));
         add_action('woocommerce_loaded', Map::register(...));
+        add_action('woocommerce_loaded', EventsPage::register(...));
     }
 }

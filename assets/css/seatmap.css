@@ -134,3 +134,42 @@
 	margin: 0;
 	cursor: inherit;
 }
+
+/* In the editor. */
+.seatmap-place[data-place] {
+	border: 0;
+	padding: 0;
+	cursor: grab;
+	touch-action: none;
+}
+
+.seatmap-place[aria-pressed='true'] {
+	--seatmap-colour: var(--seatmap-chosen);
+
+	background: var(--seatmap-colour);
+	color: var(--seatmap-light);
+	outline: 2px solid var(--seatmap-dark);
+	outline-offset: 1px;
+	z-index: 1;
+}
+
+.seatmap-editor .seatmap-plan {
+	background: var(--seatmap-light) center / 100% 100% no-repeat;
+	box-shadow: 0 0 0 1px var(--seatmap-sold);
+}
+
+.seatmap-editor fieldset {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 0.75em 1em;
+	margin: 1em 0;
+}
+
+.seatmap-editor legend {
+	font-weight: 600;
+}
+
+.seatmap-editor input[type='number'] {
+	width: 5.5em;
+}

@@ -39,4 +39,19 @@ final class PlanTest extends TestCase
 
         self::assertSame([1, 1, []], [$plan->width, $plan->height, $plan->places]);
     }
+
+    public function testWhatIsWrittenReadsTheSame(): void
+    {
+        $plan = Plan::read(['width' => 800, 'height' => 600, 'picture' => 7, 'places' => [self::BOOTH + ['round' => true, 'turned' => 45, 'product' => 9, 'section' => 'Hall A']]]);
+
+        self::assertEquals($plan, Plan::read(json_decode((string) json_encode($plan->stored()), true)));
+    }
+
+    public function testPlacesThatMustStay(): void
+    {
+        $plan = Plan::read(['places' => [['name' => 'New name'] + self::BOOTH]]);
+        $kept = $plan->keeping(['b12' => new Place('b12', 'B12', 1, 1, 1, 1), 'b13' => new Place('b13', 'B13', 1, 1, 1, 1)]);
+
+        self::assertSame(['b12' => 'New name', 'b13' => 'B13'], array_map(static fn(Place $place): string => $place->name, $kept->places));
+    }
 }

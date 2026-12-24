@@ -70,7 +70,7 @@ final class Map
         };
     }
 
-    private static function style(): void
+    public static function style(): void
     {
         $plugin = dirname(__DIR__, 2);
         wp_enqueue_style(self::STYLE, plugins_url('assets/css/seatmap.css', "{$plugin}/wp-woo-seating.php"), [], (string) filemtime("{$plugin}/assets/css/seatmap.css"));

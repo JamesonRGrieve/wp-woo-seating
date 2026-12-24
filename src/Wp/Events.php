@@ -26,9 +26,21 @@ final class Events
     /** Only a published event sells anything. */
     public static function find(int $id): ?Event
     {
+        return get_post_status($id) === 'publish' ? self::any($id) : null;
+    }
+
+    /** Also one that isn't published. */
+    public static function any(int $id): ?Event
+    {
         $post = $id > 0 ? get_post($id) : null;
 
-        return $post instanceof \WP_Post && $post->post_type === self::TYPE && $post->post_status === 'publish' ? Event::read($id, $post->post_title, json_decode($post->post_content, true)) : null;
+        return $post instanceof \WP_Post && $post->post_type === self::TYPE ? Event::read($id, $post->post_title, json_decode($post->post_content, true)) : null;
+    }
+
+    /** @return list<Event> the newest first */
+    public static function all(): array
+    {
+        return array_values(array_filter(array_map(static fn(\WP_Post $post): ?Event => self::any($post->ID), get_posts(['post_type' => self::TYPE, 'post_status' => ['publish', 'draft'], 'numberposts' => -1]))));
     }
 
     /**
@@ -68,7 +80,7 @@ final class Events
     public static function patience(bool $ordered): int
     {
         return $ordered
-            ? max(60, Stored::number(apply_filters('seatmap_order_seconds', HOUR_IN_SECONDS)))
-            : max(60, Stored::number(apply_filters('seatmap_cart_seconds', 15 * MINUTE_IN_SECONDS)));
+            ? max(60, Stored::number(apply_filters('seatmap_order_seconds', 3600)))
+            : max(60, Stored::number(apply_filters('seatmap_cart_seconds', 900)));
     }
 }
