@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Jameson Grieve
 """Many visitors who want the same booth at the same moment, on a real WordPress, WooCommerce and MariaDB.
 
 python3 checks.py <site url> <admin user>, with WP set to the wp command.
