@@ -40,7 +40,7 @@ final class Events
     /** @return list<Event> the newest first */
     public static function all(): array
     {
-        return array_values(array_filter(array_map(static fn(\WP_Post $post): ?Event => self::any($post->ID), get_posts(['post_type' => self::TYPE, 'post_status' => ['publish', 'draft'], 'numberposts' => -1]))));
+        return array_values(array_filter(array_map(static fn(\WP_Post $post): ?Event => self::any($post->ID), get_posts(['post_type' => self::TYPE, 'post_status' => ['publish', 'draft'], 'numberposts' => -1, 'orderby' => 'ID']))));
     }
 
     /**

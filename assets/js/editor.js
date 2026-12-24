@@ -312,17 +312,29 @@
         transform: `rotate(${String(place.turned)}deg)`
       });
     }
+    /** The one product of a place; without any, the box says that it isn't for sale. */
+    offer(box, id) {
+      box.replaceChildren();
+      const known = this.names.get(id);
+      if (known !== void 0) {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = known;
+        box.append(option);
+        box.value = id;
+      }
+    }
     /** The boxes show the first place that is chosen; a change goes to all of them. */
     fill() {
       const places = this.selected();
       const [place] = places;
+      const values = place === void 0 ? {} : { ...place };
       for (const box of this.root.querySelectorAll("[data-seatmap-field]")) {
-        const property = box.dataset.seatmapField;
+        const property = box.dataset.seatmapField ?? "";
         box.disabled = place === void 0 || property === "name" && places.length > 1;
-        const value = place?.[property] ?? "";
+        const value = values[property] ?? "";
         if (box instanceof HTMLSelectElement) {
-          const id = String(value);
-          box.replaceChildren(new Option(this.names.get(id) ?? "", id, true, true));
+          this.offer(box, String(value));
           window.jQuery(box).trigger("change.select2");
         } else if (box.type === "checkbox") {
           box.checked = value === true;

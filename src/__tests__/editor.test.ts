@@ -57,6 +57,13 @@ const key = (id: string, pressed: string): KeyboardEvent => {
 	find(`[data-place="${id}"]`).dispatchEvent(event)
 	return event
 }
+const pick = (id: string, name: string): void => {
+	const option = document.createElement('option')
+	option.value = id
+	option.textContent = name
+	find('select').replaceChildren(option)
+	find('select').value = id
+}
 const leave = (): boolean => {
 	const event = new Event('beforeunload', { cancelable: true })
 	window.dispatchEvent(event)
@@ -183,7 +190,7 @@ describe('the editor of a plan', () => {
 
 	it('sells another product', () => {
 		press('st')
-		find('select').replaceChildren(new Option('Table', '9', true, true))
+		pick('9', 'Table')
 		productChanged()
 
 		expect(stored().places[2]).toMatchObject({ product: 9 })

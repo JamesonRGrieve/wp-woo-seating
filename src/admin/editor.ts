@@ -33,12 +33,12 @@ interface Drag {
 	from: Place[]
 }
 
-const ARROWS = new Map([
+const ARROWS = new Map<string, readonly [number, number]>([
 	['ArrowLeft', [-1, 0]],
 	['ArrowRight', [1, 0]],
 	['ArrowUp', [0, -1]],
 	['ArrowDown', [0, 1]],
-] as const)
+])
 
 const part = (length: number, whole: number): string => `${String((length / whole) * 100)}%`
 
@@ -163,7 +163,7 @@ class Editor {
 	}
 
 	private key(key: KeyboardEvent): void {
-		const arrow = ARROWS.get(key.key as 'ArrowDown')
+		const arrow = ARROWS.get(key.key)
 		if (arrow !== undefined && this.chosen.size > 0) {
 			key.preventDefault()
 			const grid = this.count('grid')
@@ -325,18 +325,31 @@ class Editor {
 		})
 	}
 
+	/** The one product of a place; without any, the box says that it isn't for sale. */
+	private offer(box: HTMLSelectElement, id: string): void {
+		box.replaceChildren()
+		const known = this.names.get(id)
+		if (known !== undefined) {
+			const option = document.createElement('option')
+			option.value = id
+			option.textContent = known
+			box.append(option)
+			box.value = id
+		}
+	}
+
 	/** The boxes show the first place that is chosen; a change goes to all of them. */
 	private fill(): void {
 		const places = this.selected()
 		const [place] = places
+		const values: Record<string, boolean | number | string> = place === undefined ? {} : { ...place }
 		for (const box of this.root.querySelectorAll<Field>('[data-seatmap-field]')) {
-			const property = box.dataset.seatmapField as keyof Place
+			const property = box.dataset.seatmapField ?? ''
 			// Two places with one name could not be told apart.
 			box.disabled = place === undefined || (property === 'name' && places.length > 1)
-			const value = place?.[property] ?? ''
+			const value = values[property] ?? ''
 			if (box instanceof HTMLSelectElement) {
-				const id = String(value)
-				box.replaceChildren(new Option(this.names.get(id) ?? '', id, true, true))
+				this.offer(box, String(value))
 				window.jQuery(box).trigger('change.select2')
 			} else if (box.type === 'checkbox') {
 				box.checked = value === true

@@ -23,6 +23,7 @@ final class EventsPageTest extends ShopTestCase
         wp_set_current_user(0);
         wp_set_current_user(1);
         add_filter('wp_redirect', $this->follow(...), 5);
+        remove_all_actions('admin_menu'); // WooCommerce's own expect a whole admin page
         EventsPage::register();
         do_action('admin_menu');
     }

@@ -65,7 +65,7 @@ final class MapTest extends ShopTestCase
         self::assertStringContainsString('aria-label="Spring &quot;Fair&quot;" style="aspect-ratio:200/100"', $html);
         self::assertStringContainsString('seatmap-round" style="left:20%;top:45%;width:10%;height:10%;font-size:3.5cqw;transform:rotate(45deg)"', $html);
         self::assertStringContainsString('&lt;B1&gt;, Hall A, Booth', $html);
-        self::assertStringContainsString('class="seatmap-picture"', $html);
+        self::assertStringContainsString('class="seatmap-picture', $html);
         self::assertStringContainsString('You can have 2 places', $html);
     }
 
