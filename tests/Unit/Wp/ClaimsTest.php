@@ -9,13 +9,11 @@ namespace SeatMap\Tests\Unit\Wp;
 use PHPUnit\Framework\TestCase;
 use SeatMap\Claim;
 use SeatMap\Wp\Claims;
-use SeatMap\Wp\Plugin;
 
 final class ClaimsTest extends TestCase
 {
     protected function setUp(): void
     {
-        Plugin::boot();
         Claims::install();
         self::database()->query('DELETE FROM ' . self::database()->prefix . 'seatmap_claims');
     }

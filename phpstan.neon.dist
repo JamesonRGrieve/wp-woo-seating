@@ -10,3 +10,5 @@ parameters:
         - src
         - tests
         - wp-woo-seating.php
+    scanFiles:
+        - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
