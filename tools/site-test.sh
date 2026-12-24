@@ -80,6 +80,9 @@ prepare() {
 	wp plugin install woocommerce --version="$WOOCOMMERCE" --activate || return 1
 	wp plugin activate "$name" || return 1
 	wp plugin is-active "$name" || { echo "$name is not active"; return 1; }
+	# WooCommerce refuses its own tables for orders when an active plugin hasn't said that it can work with them.
+	wp wc hpos enable || return 1
+	[ "$(wp option get woocommerce_custom_orders_table_enabled)" = yes ] || { echo "orders are still posts"; return 1; }
 	contained -d --name "$job-web" --user 33:33 -v "$job:/var/www/html" -v "$store/site.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro" -e PHP_CLI_SERVER_WORKERS=12 "$WP_IMAGE" \
 		php /usr/local/bin/wp server --host=127.0.0.1 --port="$port" || return 1
 	curl -sS -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused "$site/"
