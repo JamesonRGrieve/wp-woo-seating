@@ -11,10 +11,11 @@ use SeatMap\Wp\Plugin;
 
 final class PluginTest extends TestCase
 {
-    public function testTheShopIsThereAndThePluginStarts(): void
+    public function testItStartsWithWordPressAndWooCommerce(): void
     {
         self::assertSame('11.4.1', WC()->version);
+        self::assertSame([false, 1], [has_action('woocommerce_loaded'), did_action('woocommerce_loaded')]);
         Plugin::boot();
-        self::assertNotFalse(has_action('init'));
+        self::assertTrue(has_action('woocommerce_loaded'));
     }
 }

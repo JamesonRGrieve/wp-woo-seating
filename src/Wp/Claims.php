@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace SeatMap\Wp;
 
 use SeatMap\Claim;
+use SeatMap\State;
 use SeatMap\Stored;
 
 /**
@@ -39,44 +40,66 @@ final class Claims
         update_option(self::OPTION, self::VERSION);
     }
 
-    /** Puts a place in a cart, or keeps it there longer. False when somebody else has it. */
-    public static function hold(int $event, string $place, string $cart, int $seconds): bool
+    /**
+     * Puts a place in a cart, or keeps it there longer. False when somebody else has it.
+     *
+     * @param int $order the order that is about to be paid, if any
+     */
+    public static function hold(int $event, string $place, string $cart, int $seconds, int $order = 0): bool
     {
-        $wpdb = self::database();
-        $until = gmdate('Y-m-d H:i:s', time() + $seconds);
-        $wpdb->query(Stored::text($wpdb->prepare('UPDATE %i SET cart = %s, until = %s WHERE event = %d AND place = %s AND order_id = 0 AND (cart = %s OR until <= %s)', self::table(), $cart, $until, $event, $place, $cart, self::now())));
-        $wpdb->query(Stored::text($wpdb->prepare('INSERT IGNORE INTO %i (event, place, cart, until) VALUES (%d, %s, %s, %s)', self::table(), $event, $place, $cart, $until)));
+        if ($cart === '') {
+            return false; // what is sold has no cart either
+        }
+        self::write($event, $place, new Claim($cart, gmdate('Y-m-d H:i:s', time() + $seconds), $order), $cart);
+
         $claim = self::find($event, $place);
 
-        return $claim !== null && $claim->order === 0 && $claim->cart === $cart;
+        // What was already sold to this order stays sold, even if it has to be paid after all.
+        return $claim !== null && ($claim->cart === $cart || ($order > 0 && $claim->order === $order));
     }
 
     /**
-     * Gives a place to an order, before it is paid. It may have run out in the cart, as long as nobody else took it.
-     * False when somebody did: then the order must not be paid.
+     * Gives a place to an order for good. Its time may have run out, as long as nobody else took it. False when somebody
+     * did.
+     *
+     * @param string $cart the cart that the order came from
      */
     public static function sell(int $event, string $place, string $cart, int $order): bool
     {
-        $wpdb = self::database();
-        $wpdb->query(Stored::text($wpdb->prepare('UPDATE %i SET cart = %s, order_id = %d WHERE event = %d AND place = %s AND order_id = 0 AND (cart = %s OR until <= %s)', self::table(), $cart, $order, $event, $place, $cart, self::now())));
-        $wpdb->query(Stored::text($wpdb->prepare('INSERT IGNORE INTO %i (event, place, cart, until, order_id) VALUES (%d, %s, %s, %s, %d)', self::table(), $event, $place, $cart, self::now(), $order)));
+        self::write($event, $place, new Claim('', Claim::FOREVER, $order), $cart);
+        $claim = self::find($event, $place);
 
-        return self::find($event, $place)?->order === $order;
+        return $claim !== null && $claim->order === $order && $claim->until === Claim::FOREVER;
     }
 
-    /** Out of a cart. What was sold meanwhile stays sold. */
+    /** Out of a cart. A place that an order waits for stays until that is paid, cancelled or too late. */
     public static function release(int $event, string $place, string $cart): void
     {
-        self::database()->delete(self::table(), ['event' => $event, 'place' => $place, 'cart' => $cart, 'order_id' => 0], ['%d', '%s', '%s', '%d']);
+        if ($cart !== '') {
+            self::database()->delete(self::table(), ['event' => $event, 'place' => $place, 'cart' => $cart, 'order_id' => 0], ['%d', '%s', '%s', '%d']);
+        }
     }
 
-    /** All places of an order that was cancelled or refunded. */
-    public static function giveBack(int $order): void
+    /** What an order has, or only one place of it. */
+    public static function giveBack(int $order, int $event = 0, string $place = ''): void
     {
         // An order without a number would be every cart.
         if ($order > 0) {
-            self::database()->delete(self::table(), ['order_id' => $order], ['%d']);
+            self::database()->delete(self::table(), ['order_id' => $order] + ($place === '' ? [] : ['event' => $event, 'place' => $place]));
         }
+    }
+
+    /** Whether an order that isn't paid still has time. */
+    public static function waits(int $order): bool
+    {
+        $wpdb = self::database();
+
+        return $wpdb->get_var(Stored::text($wpdb->prepare('SELECT 1 FROM %i WHERE order_id = %d AND until > %s LIMIT 1', self::table(), $order, self::now()))) !== null;
+    }
+
+    public static function state(int $event, string $place, string $cart): State
+    {
+        return self::find($event, $place)?->state(self::now(), $cart) ?? State::Free;
     }
 
     /** @return array<string, Claim> by the id of the place, those that have run out included */
@@ -89,6 +112,14 @@ final class Claims
         }
 
         return $claims;
+    }
+
+    /** Only over a claim of the same cart, one whose time has run out, or for a sale one of the same order. */
+    private static function write(int $event, string $place, Claim $claim, string $cart): void
+    {
+        $wpdb = self::database();
+        $wpdb->query(Stored::text($wpdb->prepare("UPDATE %i SET cart = %s, until = %s, order_id = %d WHERE event = %d AND place = %s AND (until <= %s OR (cart = %s AND cart <> '') OR (order_id = %d AND order_id > 0))", self::table(), $claim->cart, $claim->until, $claim->order, $event, $place, self::now(), $cart, $claim->until === Claim::FOREVER ? $claim->order : 0)));
+        $wpdb->query(Stored::text($wpdb->prepare('INSERT IGNORE INTO %i (event, place, cart, until, order_id) VALUES (%d, %s, %s, %s, %d)', self::table(), $event, $place, $claim->cart, $claim->until, $claim->order)));
     }
 
     private static function find(int $event, string $place): ?Claim
