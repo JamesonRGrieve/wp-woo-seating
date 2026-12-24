@@ -31,6 +31,7 @@ abstract class ShopTestCase extends TestCase
             Cart::register();
             Orders::register();
             add_filter('wp_redirect', '__return_false');
+            add_filter('woocommerce_set_cookie_enabled', '__return_false');
         }
         $_POST = [];
         self::cart()->empty_cart();

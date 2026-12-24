@@ -51,7 +51,7 @@ final class Map
             $places .= self::place($event->plan, $place, $products[$place->product] ?? null, $claims[$place->id] ?? null);
         }
 
-        return '<form class="seatmap" method="post" action="' . esc_url(home_url('/')) . '">'
+        return Cart::messages() . '<form class="seatmap" method="post" action="' . esc_url(home_url('/')) . '">'
             . '<input type="hidden" name="' . Cart::EVENT . '" value="' . $event->id . '">'
             . self::legend() . self::prices($products)
             . '<div class="seatmap-scroll"><div class="seatmap-plan" role="group" aria-label="' . esc_attr($event->title) . '" style="aspect-ratio:' . $event->plan->width . '/' . $event->plan->height . '">'

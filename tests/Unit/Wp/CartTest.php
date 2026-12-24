@@ -10,6 +10,7 @@ use SeatMap\State;
 use SeatMap\Wp\Cart;
 use SeatMap\Wp\Claims;
 use SeatMap\Wp\Events;
+use SeatMap\Wp\Map;
 
 final class CartTest extends ShopTestCase
 {
@@ -50,6 +51,34 @@ final class CartTest extends ShopTestCase
 
         self::assertSame(['b2'], self::chosen());
         self::assertStringContainsString('B1 is taken', self::said());
+    }
+
+    public function testANewVisitorIsToldWhyOnThePageOfThePlan(): void
+    {
+        $session = self::session();
+        self::assertInstanceOf(\WC_Session_Handler::class, $session);
+        (new \ReflectionProperty($session, '_has_cookie'))->setValue($session, false);
+        self::assertFalse($session->has_session());
+        $to = [];
+        $follow = static function (mixed $address) use (&$to): string {
+            $to[] = $address;
+
+            return '';
+        };
+        add_filter('wp_redirect', $follow, 5);
+        $_SERVER['HTTP_REFERER'] = home_url('/fair/');
+        Claims::hold($this->event, 'b1', 'bob', 900);
+        $this->choose('b1');
+        $page = Map::show(['id' => $this->event]);
+        $this->choose('b1', 'b2');
+        unset($_SERVER['HTTP_REFERER']);
+        remove_filter('wp_redirect', $follow, 5);
+
+        self::assertSame([home_url('/fair/'), wc_get_cart_url()], $to);
+        self::assertTrue($session->has_session(), 'or the reason is lost on the way');
+        self::assertStringContainsString('B1 is taken', $page);
+        self::assertStringContainsString('B1 is taken', Cart::messages(), 'the cart says it too');
+        self::assertSame('', Cart::messages(), 'it is said once');
     }
 
     public function testNotMoreThanAllowed(): void

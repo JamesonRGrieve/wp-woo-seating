@@ -52,7 +52,7 @@ final class Cart
         return $token;
     }
 
-    /** Puts the places in the cart that a visitor chose on the plan, and shows the cart. */
+    /** Puts the places in the cart that a visitor chose on the plan, and shows the cart; or the plan again, with the reason why not. */
     public static function take(): void
     {
         $chosen = Stored::list($_POST[self::CHOSEN] ?? null);
@@ -61,10 +61,20 @@ final class Cart
             return;
         }
         $event = Stored::number($_POST[self::EVENT] ?? 0);
-        foreach (array_unique(array_map(Stored::text(...), $chosen)) as $place) {
+        $chosen = array_unique(array_map(Stored::text(...), $chosen));
+        foreach ($chosen as $place) {
             self::add($cart, $event, $place);
         }
-        wp_safe_redirect(wc_get_cart_url()) && exit;
+        $got = array_filter(self::places($cart), static fn(array $line): bool => $line[0] === $event && in_array($line[1], $chosen, true));
+        self::remember();
+        $back = wp_get_referer();
+        wp_safe_redirect($got !== [] || $back === false ? wc_get_cart_url() : $back) && exit;
+    }
+
+    /** What WooCommerce has to tell, for pages where the theme doesn't show it. It doesn't have this while a page is saved. */
+    public static function messages(): string
+    {
+        return function_exists('wc_print_notices') ? Stored::text(wc_print_notices(true)) : '';
     }
 
     /** Without its place, a product of a plan would be a sale of nothing in particular. */
@@ -176,6 +186,15 @@ final class Cart
         }
 
         return $places;
+    }
+
+    /** WooCommerce forgets what it told a new visitor on the way to the next page, unless there is something in the cart. */
+    private static function remember(): void
+    {
+        $session = self::session();
+        if ($session instanceof \WC_Session_Handler && !$session->has_session()) {
+            $session->set_customer_session_cookie(true);
+        }
     }
 
     /** WooCommerce has neither in a background task, whatever its own types say. */
