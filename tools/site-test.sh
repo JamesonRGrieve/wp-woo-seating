@@ -42,11 +42,13 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 143' TERM INT
 
+echo "memory_limit=1G" >"$store/site.ini" || exit 1 # wp starts further PHP processes, which a -d would not reach
+
 # wp-cli without its admin mode, in which a plugin's redirect ends a command silently. checks.py calls it too.
 cat >"$store/bin/wp" <<-WP
 	#!/usr/bin/env bash
 	exec podman --root "$store/root" --runroot "$store/run" run --cgroups=disabled --network host --rm -i --user 33:33 \
-		-v "$job:/var/www/html" "$WP_IMAGE" php -d memory_limit=512M /usr/local/bin/wp --context=cli "\$@"
+		-v "$job:/var/www/html" -v "$store/site.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro" "$WP_IMAGE" php /usr/local/bin/wp --context=cli "\$@"
 WP
 chmod +x "$store/bin/wp"
 wp() { "$store/bin/wp" "$@"; }
@@ -78,7 +80,7 @@ prepare() {
 	wp plugin install woocommerce --version="$WOOCOMMERCE" --activate || return 1
 	wp plugin activate "$name" || return 1
 	wp plugin is-active "$name" || { echo "$name is not active"; return 1; }
-	contained -d --name "$job-web" --user 33:33 -v "$job:/var/www/html" -e PHP_CLI_SERVER_WORKERS=12 "$WP_IMAGE" \
+	contained -d --name "$job-web" --user 33:33 -v "$job:/var/www/html" -v "$store/site.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro" -e PHP_CLI_SERVER_WORKERS=12 "$WP_IMAGE" \
 		php /usr/local/bin/wp server --host=127.0.0.1 --port="$port" || return 1
 	curl -sS -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused "$site/"
 }

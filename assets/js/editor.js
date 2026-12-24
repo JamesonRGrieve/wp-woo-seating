@@ -24,15 +24,25 @@
       }
     }
   }
+  function freeTop(plan, right, down) {
+    const tops = [0, ...plan.places.map(({ y, height }) => y + height / 2)].sort((one, other) => one - other);
+    const free = tops.find(
+      (top) => top + down <= plan.height && !plan.places.some(
+        ({ x, y, width, height }) => x - width / 2 < right && y + height / 2 > top && y - height / 2 < top + down
+      )
+    );
+    return free ?? 0;
+  }
   function addBlock(plan, like, { first, rows, columns, gap }) {
     const taken = new Set(plan.places.map((place) => place.name));
     const added = [];
+    const top = freeTop(plan, columns * (like.width + gap), rows * (like.height + gap));
     let called = first;
     for (let at = 0; at < rows * columns; at += 1) {
       called = nextName(called, taken);
       taken.add(called);
       const x = gap + like.width / 2 + at % columns * (like.width + gap);
-      const y = gap + like.height / 2 + Math.floor(at / columns) * (like.height + gap);
+      const y = top + gap + like.height / 2 + Math.floor(at / columns) * (like.height + gap);
       added.push({ ...like, id: freshId(), name: called, x: within(x, plan.width), y: within(y, plan.height) });
     }
     plan.places.push(...added);
@@ -302,7 +312,7 @@
       button.textContent = place.name;
       button.title = [place.name, place.section, this.names.get(String(place.product)) ?? ""].filter((text) => text !== "").join(", ");
       button.setAttribute("aria-pressed", String(this.chosen.has(place.id)));
-      const letters = Math.min(place.height * 0.7, place.width * 1.5 / Math.max(1, place.name.length));
+      const letters = Math.min(place.height * 0.5, place.width * 1.5 / Math.max(1, place.name.length));
       Object.assign(button.style, {
         left: part(place.x - place.width / 2, plan.width),
         top: part(place.y - place.height / 2, plan.height),

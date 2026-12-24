@@ -57,16 +57,30 @@ export function move(plan: Plan, from: Place[], right: number, down: number): vo
 	}
 }
 
+/** The highest spot at the left where a block covers nothing that is there; the top when there is no such spot. */
+function freeTop(plan: Plan, right: number, down: number): number {
+	const tops = [0, ...plan.places.map(({ y, height }) => y + height / 2)].sort((one, other) => one - other)
+	const free = tops.find(
+		(top) =>
+			top + down <= plan.height &&
+			!plan.places.some(
+				({ x, y, width, height }) => x - width / 2 < right && y + height / 2 > top && y - height / 2 < top + down,
+			),
+	)
+	return free ?? 0
+}
+
 /** New places in rows, all like one that is there, numbered along the rows. Returns them. */
 export function addBlock(plan: Plan, like: Place, { first, rows, columns, gap }: Block): Place[] {
 	const taken = new Set(plan.places.map((place) => place.name))
 	const added: Place[] = []
+	const top = freeTop(plan, columns * (like.width + gap), rows * (like.height + gap))
 	let called = first
 	for (let at = 0; at < rows * columns; at += 1) {
 		called = nextName(called, taken)
 		taken.add(called)
 		const x = gap + like.width / 2 + (at % columns) * (like.width + gap)
-		const y = gap + like.height / 2 + Math.floor(at / columns) * (like.height + gap)
+		const y = top + gap + like.height / 2 + Math.floor(at / columns) * (like.height + gap)
 		added.push({ ...like, id: freshId(), name: called, x: within(x, plan.width), y: within(y, plan.height) })
 	}
 	plan.places.push(...added)

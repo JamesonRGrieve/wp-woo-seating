@@ -105,13 +105,13 @@
 
 /* Never by colour alone. */
 .seatmap-place:has(:checked) {
-	outline: 0.25em solid var(--seatmap-dark);
-	outline-offset: -0.25em;
+	outline: 4px solid var(--seatmap-dark);
+	outline-offset: -4px;
 	font-weight: 700;
 }
 
 .seatmap-place.seatmap-held {
-	border: 0.15em dashed var(--seatmap-dark);
+	border: 3px dashed var(--seatmap-dark);
 	color: var(--seatmap-dark);
 }
 

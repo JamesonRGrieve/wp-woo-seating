@@ -136,7 +136,7 @@ final class Map
     /** In parts of the plan, so that it fits any screen. The letters are as large as the place allows. */
     private static function spot(Plan $plan, Place $place): string
     {
-        $letters = min($place->height * 0.7, $place->width * 1.5 / max(1, mb_strlen($place->name)));
+        $letters = min($place->height * 0.5, $place->width * 1.5 / max(1, mb_strlen($place->name)));
 
         return 'left:' . self::part($place->x - $place->width / 2, $plan->width) . '%;top:' . self::part($place->y - $place->height / 2, $plan->height)
             . '%;width:' . self::part($place->width, $plan->width) . '%;height:' . self::part($place->height, $plan->height)

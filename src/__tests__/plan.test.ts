@@ -46,6 +46,16 @@ describe('a plan', () => {
 		expect(added.every(({ id }) => /^[a-z0-9-]{1,40}$/u.test(id))).toBe(true)
 	})
 
+	it.each([
+		['below what is there', { y: 15, height: 30 }, 40],
+		['at the top when there is no room', { y: 50, height: 100 }, 10],
+	])('gets new places %s', (_, there, y) => {
+		const drawn = plan(place({ x: 10, ...there }))
+		const [added] = addBlock(drawn, place(), { first: 'A1', rows: 1, columns: 1, gap: 5 })
+
+		expect(added?.y).toBe(y)
+	})
+
 	it('keeps every place on it', () => {
 		const drawn = plan(place())
 		move(drawn, [place(), place({ id: 'gone' })], 1000, -1000)

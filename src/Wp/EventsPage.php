@@ -8,6 +8,7 @@ namespace SeatMap\Wp;
 
 use SeatMap\Claim;
 use SeatMap\Event;
+use SeatMap\Place;
 use SeatMap\Plan;
 use SeatMap\State;
 use SeatMap\Stored;
@@ -48,7 +49,10 @@ final class EventsPage
         echo '<h1 class="wp-heading-inline">' . esc_html__('Seat maps', 'wp-woo-seating') . '</h1> <a class="page-title-action" href="' . esc_url(self::address(0)) . '">' . esc_html__('Add an event', 'wp-woo-seating') . '</a>';
         echo '<table class="widefat striped" style="margin-top:1em"><thead><tr><th scope="col">' . esc_html__('Event', 'wp-woo-seating') . '</th><th scope="col">' . esc_html__('Sold', 'wp-woo-seating') . '</th><th scope="col">' . esc_html__('To show it on a page', 'wp-woo-seating') . '</th></tr></thead><tbody>';
         foreach (Events::all() as $event) {
-            printf('<tr><td><a class="row-title" href="%s">%s</a></td><td>%d / %d</td><td><code>[seatmap id=%d]</code></td></tr>', esc_url(self::address($event->id)), esc_html($event->title), count(self::sold($event->id)), count($event->plan->places), $event->id);
+            $sold = self::sold($event->id);
+            // Not the stage; but what is sold counts, even when its product is gone.
+            $places = array_filter($event->plan->places, static fn(Place $place): bool => $place->product > 0 || isset($sold[$place->id]));
+            printf('<tr><td><a class="row-title" href="%s">%s</a></td><td>%d / %d</td><td><code>[seatmap id=%d]</code></td></tr>', esc_url(self::address($event->id)), esc_html($event->title), count($sold), count($places), $event->id);
         }
         echo '</tbody></table>';
     }

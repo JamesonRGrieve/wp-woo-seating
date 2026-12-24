@@ -141,16 +141,20 @@ class Checks:
         """Everybody has the booth in an old cart and presses the button at the same moment."""
         people = self.visitors()
         nonces: list[str] = []
+        carts: list[list[str]] = []
         for who in people:
             who.choose(place)
+            carts.append(who.places())
             nonces.append(who.nonce())
             self.run_out()
+        self.check(f"all twelve have {place} in a cart", passed=carts == [[place.upper()]] * VISITORS, found=carts)
         jobs = [lambda who=who, nonce=nonce: who.pay(nonce) for who, nonce in zip(people, nonces, strict=True)]
         answers = together(jobs)
         sold = [text for status, text in answers if status == 200]
         self.check(f"one of twelve buys {place}", passed=len(sold) == 1, found=answers)
-        refused = {status for status, _ in answers if status != 200}
-        self.check("the others are told, not broken", passed=refused == {409}, found=answers)
+        refused = {(status, str(json.loads(text).get("message"))) for status, text in answers if status != 200}
+        told = bool(refused) and all(status == 409 and place.upper() in why for status, why in refused)
+        self.check("the others are told which booth is gone", passed=told, found=refused)
         number = re.search(r'"order_id":(\d+)', sold[0]) if sold else None
         owner = self.owner(place)
         belongs = number is not None and owner == f'{{"cart":"","until":"9999-12-31 00:00:00","order":{number[1]}}}'

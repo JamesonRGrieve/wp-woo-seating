@@ -43,7 +43,7 @@ final class EventsPageTest extends ShopTestCase
         Claims::hold($this->event, 'b2', 'ann', 900);
         $html = self::page([]);
 
-        self::assertStringContainsString("event={$this->event}\">Spring Fair</a></td><td>1 / 3</td><td><code>[seatmap id={$this->event}]</code>", $html);
+        self::assertStringContainsString("event={$this->event}\">Spring Fair</a></td><td>1 / 2</td><td><code>[seatmap id={$this->event}]</code>", $html);
         self::assertStringContainsString('Add an event', $html);
     }
 

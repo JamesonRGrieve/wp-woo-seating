@@ -312,7 +312,7 @@ class Editor {
 			.filter((text) => text !== '')
 			.join(', ')
 		button.setAttribute('aria-pressed', String(this.chosen.has(place.id)))
-		const letters = Math.min(place.height * 0.7, (place.width * 1.5) / Math.max(1, place.name.length))
+		const letters = Math.min(place.height * 0.5, (place.width * 1.5) / Math.max(1, place.name.length))
 		Object.assign(button.style, {
 			left: part(place.x - place.width / 2, plan.width),
 			top: part(place.y - place.height / 2, plan.height),
