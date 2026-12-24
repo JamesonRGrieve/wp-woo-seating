@@ -58,11 +58,11 @@
     ["ArrowDown", [0, 1]]
   ]);
   var part = (length, whole) => `${String(length / whole * 100)}%`;
-  function entered(field) {
-    if (field instanceof HTMLInputElement && field.type === "checkbox") {
-      return field.checked;
+  function entered(box) {
+    if (box.type === "checkbox") {
+      return box.checked;
     }
-    return field instanceof HTMLSelectElement || field.type === "number" ? Math.max(Number(field.value), Number(field.getAttribute("min"))) : field.value;
+    return box.type === "number" ? Math.max(Number(box.value), Number(box.min)) : box.value;
   }
   var Editor = class {
     constructor(root, store, canvas) {

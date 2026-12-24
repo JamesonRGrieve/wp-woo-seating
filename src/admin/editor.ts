@@ -42,13 +42,11 @@ const ARROWS = new Map<string, readonly [number, number]>([
 
 const part = (length: number, whole: number): string => `${String((length / whole) * 100)}%`
 
-function entered(field: Field): boolean | number | string {
-	if (field instanceof HTMLInputElement && field.type === 'checkbox') {
-		return field.checked
+function entered(box: HTMLInputElement): boolean | number | string {
+	if (box.type === 'checkbox') {
+		return box.checked
 	}
-	return field instanceof HTMLSelectElement || field.type === 'number'
-		? Math.max(Number(field.value), Number(field.getAttribute('min')))
-		: field.value
+	return box.type === 'number' ? Math.max(Number(box.value), Number(box.min)) : box.value
 }
 
 class Editor {

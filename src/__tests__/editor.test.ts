@@ -191,6 +191,8 @@ describe('the editor of a plan', () => {
 	it('sells another product', () => {
 		press('st')
 		pick('9', 'Table')
+		find('select').dispatchEvent(new Event('change', { bubbles: true }))
+		expect(stored().places[2]).toMatchObject({ product: 0 })
 		productChanged()
 
 		expect(stored().places[2]).toMatchObject({ product: 9 })
