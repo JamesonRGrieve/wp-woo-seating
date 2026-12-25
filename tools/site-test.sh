@@ -6,8 +6,9 @@
 #   systemd-run --user --scope -p MemoryMax=<cap> -p MemorySwapMax=0 \
 #     taskset -c <cores> env PORT=<first of two ports> bash tools/site-test.sh <result dir>
 #
-# It installs the commit that is checked out next to WooCommerce, on MariaDB, and runs tests/WordPress/checks.py against
-# it: many visitors at the same moment, which the unit tests can't be. WordPress and WooCommerce come from wordpress.org;
+# WordPress reads the plugin from this repo, read-only and at the commit that is checked out (Git and Commits: no exports),
+# with a vendor folder of its own over the repo's. WooCommerce is next to it, on MariaDB. tests/WordPress/checks.py runs
+# against it: many visitors at the same moment, which the unit tests can't be. WordPress and WooCommerce come from wordpress.org;
 # everything is removed at the end.
 set -uo pipefail
 WP_IMAGE="docker.io/library/wordpress@sha256:50ab25a2d8495c847057edad73787e26b8246c984d238090efe0cc001e93897c" # cli-php8.3
@@ -31,7 +32,9 @@ if [ -n "$(git -C "$repo" --no-optional-locks status --porcelain)" ]; then
 	exit 1
 fi
 mkdir -p "$result" && result="$(cd "$result" && pwd)" || exit 1
-mkdir -m 700 "$store" && mkdir "$store/plugin" "$store/bin" || exit 1
+mkdir -m 700 "$store" && mkdir "$store/vendor" "$store/bin" && mkdir -p "$repo/vendor" || exit 1
+plugin="/var/www/html/wp-content/plugins/$name"
+mounts=(-v "$job:/var/www/html" -v "$repo:$plugin:ro" -v "$store/vendor:$plugin/vendor:ro" -v "$store/site.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro")
 podman() { command podman --root "$store/root" --runroot "$store/run" "$@"; }
 contained() { podman run --cgroups=disabled --network host "$@"; }
 cleanup() {
@@ -48,14 +51,13 @@ echo "memory_limit=1G" >"$store/site.ini" || exit 1 # wp starts further PHP proc
 cat >"$store/bin/wp" <<-WP
 	#!/usr/bin/env bash
 	exec podman --root "$store/root" --runroot "$store/run" run --cgroups=disabled --network host --rm -i --user 33:33 \
-		-v "$job:/var/www/html" -v "$store/site.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro" "$WP_IMAGE" php /usr/local/bin/wp --context=cli "\$@"
+		${mounts[*]@Q} "$WP_IMAGE" php /usr/local/bin/wp --context=cli "\$@"
 WP
 chmod +x "$store/bin/wp"
 wp() { "$store/bin/wp" "$@"; }
 
 prepare() {
-	git -C "$repo" archive HEAD | tar -x -C "$store/plugin" || return 1
-	contained --rm -v "$store/plugin:/app" -w /app -e COMPOSER_IPRESOLVE=4 docker.io/library/composer:2 \
+	contained --rm -v "$repo:/app:ro" -v "$store/vendor:/app/vendor" -w /app -e COMPOSER_IPRESOLVE=4 docker.io/library/composer:2 \
 		composer install --no-dev --no-interaction --no-progress --no-scripts || return 1
 	podman volume create "$job" >/dev/null || return 1
 	contained -d --name "$job-db" -e MARIADB_DATABASE=wp -e MARIADB_USER=wp -e MARIADB_PASSWORD="$DB_PASSWORD" \
@@ -66,6 +68,8 @@ prepare() {
 		sleep 2
 	done
 	contained --rm --user 0:0 -v "$job:/var/www/html" "$WP_IMAGE" chown -R 33:33 /var/www/html || return 1
+	# Or podman makes the folders above the plugin itself, and they are root's.
+	contained --rm --user 33:33 -v "$job:/var/www/html" "$WP_IMAGE" mkdir -p "$plugin" || return 1
 	wp core download --version="$WORDPRESS" --quiet || return 1
 	wp config create --dbname=wp --dbuser=wp --dbpass="$DB_PASSWORD" --dbhost="127.0.0.1:$db_port" --extra-php <<-'PHP' || return 1
 		define('DISABLE_WP_CRON', true);
@@ -75,15 +79,13 @@ prepare() {
 	PHP
 	wp core install --url="$site" --title="Sample Fair" --admin_user=morgan --admin_password="$ADMIN_PASSWORD" \
 		--admin_email=morgan@example.com --skip-email || return 1
-	tar -C "$store/plugin" -c . | contained --rm -i --user 33:33 -v "$job:/var/www/html" "$WP_IMAGE" sh -c \
-		"mkdir -p /var/www/html/wp-content/plugins/$name && cd /var/www/html/wp-content/plugins/$name && tar -x && rm -r tests tools" || return 1
 	wp plugin install woocommerce --version="$WOOCOMMERCE" --activate || return 1
 	wp plugin activate "$name" || return 1
 	wp plugin is-active "$name" || { echo "$name is not active"; return 1; }
 	# WooCommerce refuses its own tables for orders when an active plugin hasn't said that it can work with them.
 	wp wc hpos enable || return 1
 	[ "$(wp option get woocommerce_custom_orders_table_enabled)" = yes ] || { echo "orders are still posts"; return 1; }
-	contained -d --name "$job-web" --user 33:33 -v "$job:/var/www/html" -v "$store/site.ini:/usr/local/etc/php/conf.d/zz-site.ini:ro" -e PHP_CLI_SERVER_WORKERS=12 "$WP_IMAGE" \
+	contained -d --name "$job-web" --user 33:33 "${mounts[@]}" -e PHP_CLI_SERVER_WORKERS=12 "$WP_IMAGE" \
 		php /usr/local/bin/wp server --host=127.0.0.1 --port="$port" || return 1
 	curl -sS -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused "$site/"
 }
