@@ -10,6 +10,7 @@ use SeatMap\Event;
 use SeatMap\Wp\Claims;
 use SeatMap\Wp\Events;
 use SeatMap\Wp\EventsPage;
+use SeatMap\Wp\Rebooking;
 
 final class EventsPageTest extends ShopTestCase
 {
@@ -105,6 +106,55 @@ final class EventsPageTest extends ShopTestCase
         $order->set_billing_company('Lee & Co');
         $order->save();
         self::assertStringContainsString('<td>B2</td><td>Lee &amp; Co</td>', self::page(['event' => (string) $this->event]));
+    }
+
+    public function testTheNextEventFromThisOne(): void
+    {
+        self::assertStringContainsString("event=0&#038;again={$this->event}\"", self::page(['event' => (string) $this->event]));
+        $html = self::page(['event' => '0', 'again' => (string) $this->event]);
+
+        self::assertStringContainsString('Add an event</h1>', $html);
+        self::assertStringContainsString('name="title" value="Spring Fair"', $html);
+        self::assertStringContainsString('&quot;id&quot;:&quot;b1&quot;', $html, 'the same places');
+        self::assertStringContainsString("<option value=\"{$this->event}\" selected='selected'>Spring Fair (#{$this->event})</option>", $html);
+        self::assertStringNotContainsString('Links for the buyers', $html, 'they need the number of the event');
+    }
+
+    public function testWhenTheSaleStarts(): void
+    {
+        update_option('timezone_string', 'America/Regina');
+        $this->save($this->event, '{"width":1}', ['opens' => '2027-01-31T10:00', 'before' => '5', 'seatmap_page' => '7']);
+        $event = Events::find($this->event);
+        self::assertSame(['2027-01-31 16:00:00', 5, 7], [$event?->opens, $event?->before, $event?->page]);
+        $html = self::page(['event' => (string) $this->event]);
+        self::assertStringContainsString('name="opens" value="2027-01-31T10:00"', $html);
+        self::assertStringNotContainsString("<option value=\"{$this->event}\"", $html, 'never the event itself');
+
+        $this->save($this->event, '{"width":1}', ['opens' => 'soon']);
+        self::assertSame('', Events::find($this->event)?->opens);
+        delete_option('timezone_string');
+    }
+
+    public function testTheLinksOfTheBuyers(): void
+    {
+        $this->choose('b1', 'b2');
+        $id = WC()->checkout()->create_order(['payment_method' => '', 'billing_first_name' => 'Ann', 'billing_last_name' => 'Lee', 'billing_email' => 'ann@example.com']);
+        self::assertIsInt($id);
+        $order = wc_get_order($id);
+        self::assertInstanceOf(\WC_Order::class, $order);
+        $order->payment_complete();
+        $plan = $this->plan(['before' => $this->event]);
+        $next = Events::save(0, 'Next Fair', $plan);
+        $html = self::page(['event' => (string) $next]);
+        self::assertStringContainsString('<td>Ann Lee</td><td>ann@example.com</td><td>B1, B2</td><td></td>', $html);
+        self::assertStringContainsString('Choose the page with the plan above', $html);
+
+        $page = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Fair']);
+        Events::save($next, 'Next Fair', ['page' => $page, 'plan' => ['places' => [['id' => 'b1', 'name' => 'C1', 'width' => 1, 'height' => 1]]]] + $plan);
+        $html = self::page(['event' => (string) $next]);
+        self::assertStringContainsString('<td>C1, one that is not on this plan</td>', $html);
+        self::assertStringContainsString(esc_url(add_query_arg(Rebooking::CODE, Rebooking::code($next, $id), (string) get_permalink($page))), $html);
+        self::assertStringContainsString('Send each buyer their own link', $html);
     }
 
     public function testNothingIsSavedWithoutTheRightOrTheWholePlan(): void

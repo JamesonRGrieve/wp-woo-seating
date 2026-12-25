@@ -13,4 +13,7 @@ enum State: string
     case Yours = 'yours';
     case Held = 'held';
     case Sold = 'sold';
+
+    /** Nobody has it, but the event isn't on sale yet. */
+    case Reserved = 'reserved';
 }

@@ -61,9 +61,10 @@ final class Cart
             return;
         }
         $event = Stored::number($_POST[self::EVENT] ?? 0);
+        $code = Stored::text(wp_unslash($_POST[Rebooking::CODE] ?? ''));
         $chosen = array_unique(array_map(Stored::text(...), $chosen));
         foreach ($chosen as $place) {
-            self::add($cart, $event, $place);
+            self::add($cart, $event, $place, $code);
         }
         $got = array_filter(self::places($cart), static fn(array $line): bool => $line[0] === $event && in_array($line[1], $chosen, true));
         self::remember();
@@ -214,7 +215,7 @@ final class Cart
         return $session;
     }
 
-    private static function add(\WC_Cart $cart, int $id, string $name): void
+    private static function add(\WC_Cart $cart, int $id, string $name, string $code): void
     {
         $event = Events::find($id);
         $place = $event?->plan->places[$name] ?? null;
@@ -231,6 +232,13 @@ final class Cart
         if ($event->most > 0 && count($mine) >= $event->most) {
             /* translators: %d: a number of places */
             wc_add_notice(sprintf(_n('You can have %d place at this event.', 'You can have %d places at this event.', $event->most, 'wp-woo-seating'), $event->most), 'error');
+
+            return;
+        }
+        $only = Rebooking::only($event, $code);
+        if ($only !== null && !in_array($name, $only, true)) {
+            /* translators: %s: the name of a place, such as B12 */
+            wc_add_notice(sprintf(__('%s is not on sale yet.', 'wp-woo-seating'), esc_html($place->name)), 'error');
 
             return;
         }

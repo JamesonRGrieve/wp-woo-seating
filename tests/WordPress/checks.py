@@ -66,9 +66,10 @@ class Visitor:
         except urllib.error.HTTPError as answer:
             return answer.code, answer.read().decode(), ""
 
-    def choose(self, place: str) -> None:
-        """Send the plan with one place ticked."""
-        self.ask("/", urllib.parse.urlencode({"seatmap_event": self.event, "seatmap_places[]": place}).encode())
+    def choose(self, place: str, code: str = "") -> None:
+        """Send the plan with one place ticked, and the code of a private link if there is one."""
+        form = {"seatmap_event": self.event, "seatmap_places[]": place, "seatmap_code": code}
+        self.ask("/", urllib.parse.urlencode(form).encode())
 
     def places(self) -> list[str]:
         """Read which places the cart holds."""
@@ -167,6 +168,32 @@ class Checks:
         self.check("the plan shows what is sold", passed="B2, Booth, $120.00, Sold" in page, found=page[-3000:])
         self.check("and what is free", passed="B9, Booth, $120.00, Available" in page, found=page[-3000:])
 
+    def rebook(self) -> None:
+        """Offer the booth that was sold to its buyer first, at an event made from this one."""
+        made = self.wp(
+            "eval",
+            f"$old = SeatMap\\Wp\\Events::find({self.event});"
+            "$next = SeatMap\\Wp\\Events::save(0, 'Next Fair', ['opens' => '2999-01-01 00:00:00', 'before' => $old->id,"
+            " 'plan' => $old->plan->stored()]);"
+            "wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_name' => 'next',"
+            " 'post_title' => 'Next', 'post_content' => \"[seatmap id={$next}]\"]);"
+            "$order = SeatMap\\Wp\\Claims::sold($old->id)['b2']->order;"
+            "echo $next, ' ', SeatMap\\Wp\\Rebooking::code($next, $order);",
+        )
+        event, code = made.split()
+        stranger, buyer = Visitor(self.site, event), Visitor(self.site, event)
+        stranger.choose("b2")
+        got = stranger.places()
+        self.check("nobody else gets the booth before the sale", passed=got == [], found=got)
+        page = buyer.ask(f"/?pagename=next&seatmap_code={code}")[1]
+        kept = "B2, Booth, $120.00, Available" in page and "B3, Booth, $120.00, Not on sale yet" in page
+        self.check("the link shows the old booth as theirs", passed=kept, found=page[-3000:])
+        buyer.choose("b2", code)
+        buyer.choose("b3", code)
+        self.check("and sells that one only", passed=buyer.places() == ["B2"], found=buyer.places())
+        status, text = buyer.pay(buyer.nonce())
+        self.check("the order goes through", passed=status == 200, found=text)
+
     def log(self) -> None:
         """Look for our plugin in the error log."""
         read = "$log = WP_CONTENT_DIR . '/debug.log'; echo is_file($log) ? file_get_contents($log) : '';"
@@ -182,6 +209,7 @@ def main() -> int:
     for place in ("b2", "b3", "b4"):
         checks.one_order(place)
     checks.plan()
+    checks.rebook()
     checks.log()
     print(f"{checks.failed} failed")
     return 1 if checks.failed else 0

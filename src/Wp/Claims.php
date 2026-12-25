@@ -118,6 +118,12 @@ final class Claims
         return $claims;
     }
 
+    /** @return array<string, Claim> what is sold for good, by the id of the place */
+    public static function sold(int $event): array
+    {
+        return array_filter(self::of($event), static fn(Claim $claim): bool => $claim->until === Claim::FOREVER);
+    }
+
     /** Only over a claim of the same cart, one whose time has run out, or for a sale one of the same order. */
     private static function write(int $event, string $place, Claim $claim, string $cart): void
     {

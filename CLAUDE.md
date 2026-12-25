@@ -11,6 +11,7 @@ AGPL-3.0-or-later WordPress plugin that sells places on a plan through WooCommer
 - `src/Wp/Cart` puts places in the cart and checks them again before the cart is shown and ordered. Its token is in the
   session, because WooCommerce's own number for a visitor changes when they sign in.
 - `src/Wp/Orders` holds places before the payment and sells them after it. Both checkouts go through `take()`.
+- `src/Wp/Rebooking` knows who may buy before the sale starts: last time's buyers, their old places, with a signed link.
 - `src/Wp/Map` prints the plan for visitors, without any script. `src/Wp/EventsPage` is where the owner draws it.
 - `src/admin/editor.ts` draws; `src/plan/plan.ts` is what it does to a plan, without the page. `assets/js` is built and
   committed.
@@ -24,5 +25,6 @@ AGPL-3.0-or-later WordPress plugin that sells places on a plan through WooCommer
 - A sold place has no cart (`cart` is empty), so an empty token must never match anything.
 - The price is always the product's; the plan stores none. `Cart::check()` takes out a line whose product is no longer the
   one on the plan.
-- The id of a place never changes and is never used again: orders point at it.
+- The id of a place never changes and is never used again at its event: orders point at it. An event made from another
+  keeps the ids, because that is how a buyer's old place is found on the new plan.
 - Version stays 0.0.1 until a public release.

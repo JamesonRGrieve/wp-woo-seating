@@ -14,6 +14,7 @@ product. No place is sold twice. Free, without a paid tier, adverts or notices.
   JavaScript.
 - **A list of buyers** for each event, with a link to the order.
 - **A limit** for the places in one cart, if you want one.
+- **Last time's buyers first**, if you want that: they can take their old places before everybody else.
 
 ## No place is sold twice
 
@@ -40,6 +41,20 @@ A product that is on a plan can't be bought without a place any more. Places tha
 
 If a page cache keeps the page with the plan, visitors may see a place as available that is gone. They hear so when they
 choose it. Leave that page out of the cache to spare them that.
+
+## Last time's buyers first
+
+1. Open last time's event and press *Make the next event from this one*. The new event has the same places.
+2. Set *On sale from*, and choose the page with the plan. Save.
+3. Send each buyer in the list *Links for the buyers of the event before* their own link.
+
+Until the sale starts, the plan shows everybody when it does, and only somebody with a link can buy: the places they had,
+and no others. After that, whatever they didn't take is for sale like the rest. A place you refunded at the event before
+isn't offered again. The plugin doesn't send the links itself, and whoever has a link can use it.
+
+*On sale from* also works alone: then nobody can buy until that moment.
+
+The links stop working when the secret keys (salts) in `wp-config.php` change; the list then shows new ones.
 
 ## For developers
 

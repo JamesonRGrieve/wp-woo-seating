@@ -7,6 +7,7 @@
 	--seatmap-yours: #6d28d9;
 	--seatmap-held: #ff9800;
 	--seatmap-sold: #6b7280;
+	--seatmap-reserved: #92400e;
 	--seatmap-other: #e5e7eb;
 	--seatmap-light: #fff;
 	--seatmap-dark: #111827;
@@ -52,6 +53,15 @@
 
 .seatmap-sold {
 	--seatmap-colour: var(--seatmap-sold);
+}
+
+.seatmap-reserved {
+	--seatmap-colour: var(--seatmap-reserved);
+}
+
+.seatmap-opens {
+	margin: 0 0 1em;
+	font-weight: 600;
 }
 
 /* On a phone the plan is wider than the screen and moves under the finger; a booth would be too small to touch. */
@@ -113,6 +123,10 @@
 .seatmap-place.seatmap-held {
 	border: 3px dashed var(--seatmap-dark);
 	color: var(--seatmap-dark);
+}
+
+.seatmap-place.seatmap-reserved {
+	border: 3px dotted var(--seatmap-light);
 }
 
 .seatmap-place.seatmap-sold {

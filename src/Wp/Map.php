@@ -46,14 +46,16 @@ final class Map
         self::style();
         $products = self::products($event->plan);
         $claims = Claims::of($event->id);
+        $code = Stored::text(wp_unslash($_GET[Rebooking::CODE] ?? ''));
+        $only = Rebooking::only($event, $code);
         $places = '';
         foreach ($event->plan->places as $place) {
-            $places .= self::place($event->plan, $place, $products[$place->product] ?? null, $claims[$place->id] ?? null);
+            $places .= self::place($event->plan, $place, $products[$place->product] ?? null, self::state($place, $claims[$place->id] ?? null, $only));
         }
 
         return Cart::messages() . '<form class="seatmap" method="post" action="' . esc_url(home_url('/')) . '">'
-            . '<input type="hidden" name="' . Cart::EVENT . '" value="' . $event->id . '">'
-            . self::legend() . self::prices($products)
+            . '<input type="hidden" name="' . Cart::EVENT . '" value="' . $event->id . '"><input type="hidden" name="' . Rebooking::CODE . '" value="' . esc_attr($code) . '">'
+            . Rebooking::message($event, $code) . self::legend($only !== null) . self::prices($products)
             . '<div class="seatmap-scroll"><div class="seatmap-plan" role="group" aria-label="' . esc_attr($event->title) . '" style="aspect-ratio:' . $event->plan->width . '/' . $event->plan->height . '">'
             . self::picture($event->plan) . $places . '</div></div>'
             . self::button($event) . '</form>';
@@ -67,6 +69,7 @@ final class Map
             State::Yours => __('In your cart', 'wp-woo-seating'),
             State::Held => __('In another cart', 'wp-woo-seating'),
             State::Sold => __('Sold', 'wp-woo-seating'),
+            State::Reserved => __('Not on sale yet', 'wp-woo-seating'),
         };
     }
 
@@ -90,10 +93,10 @@ final class Map
         return $products;
     }
 
-    private static function legend(): string
+    private static function legend(bool $early): string
     {
         $states = '<li class="seatmap-chosen">' . esc_html__('Your choice', 'wp-woo-seating') . '</li>';
-        foreach (State::cases() as $state) {
+        foreach (array_filter(State::cases(), static fn(State $state): bool => $early || $state !== State::Reserved) as $state) {
             $states .= '<li class="seatmap-' . $state->value . '">' . esc_html(self::name($state)) . '</li>';
         }
 
@@ -116,9 +119,16 @@ final class Map
         return $plan->picture === 0 ? '' : wp_get_attachment_image($plan->picture, 'full', false, ['class' => 'seatmap-picture']);
     }
 
-    private static function place(Plan $plan, Place $place, ?\WC_Product $product, ?Claim $claim): string
+    /** @param ?list<string> $only what this visitor may take before the sale starts; null when everything is on sale */
+    private static function state(Place $place, ?Claim $claim, ?array $only): State
     {
         $state = $claim?->state(gmdate('Y-m-d H:i:s'), Cart::token()) ?? State::Free;
+
+        return $state === State::Free && $only !== null && !in_array($place->id, $only, true) ? State::Reserved : $state;
+    }
+
+    private static function place(Plan $plan, Place $place, ?\WC_Product $product, State $state): string
+    {
         $style = self::spot($plan, $place);
         $round = $place->round ? ' seatmap-round' : '';
         $name = '<span>' . esc_html($place->name) . '</span>';
