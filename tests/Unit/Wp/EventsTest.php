@@ -24,7 +24,8 @@ final class EventsTest extends ShopTestCase
     {
         $id = Events::save(0, 'Next Fair', $this->plan(['opens' => '2027-01-31 18:00:00', 'before' => $this->event, 'page' => 7]));
         $event = Events::find($id);
-        self::assertSame(['2027-01-31 18:00:00', $this->event, 7], [$event?->opens, $event?->before, $event?->page]);
+        self::assertNotNull($event);
+        self::assertSame(['2027-01-31 18:00:00', $this->event, 7], [$event->opens, $event->before, $event->page]);
         self::assertSame([true, false], [$event->early('2027-01-31 17:59:59'), $event->early('2027-01-31 18:00:00')]);
 
         $any = Events::find(Events::save(0, 'Fair', $this->plan(['opens' => 'soon'])));
