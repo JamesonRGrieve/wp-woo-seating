@@ -15,7 +15,7 @@ AGPL-3.0-or-later WordPress plugin that sells places on a plan through WooCommer
 - `src/Wp/Map` prints the plan for visitors, without any script. `src/Wp/EventsPage` is where the owner draws it.
 - `src/admin/editor.ts` draws; `src/plan/plan.ts` is what it does to a plan, without the page. `assets/js` is built and
   committed.
-- `tests/bootstrap.php` starts a real WordPress with a real WooCommerce on a temporary SQLite database.
+- `tests/bootstrap.php` starts a real WordPress with a real WooCommerce on a temporary SQLite database. The gate runs the tests a second time on MariaDB (`TEST_DB_HOST`).
 - `tools/ci.sh` — the gate, on a build runner lane or GitHub Actions, never on the desktop. `tools/ratchet.py` and
   `tools/test_ratchet.py` are shared, byte-identical; change them in opnsense-alloy first.
 
