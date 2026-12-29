@@ -146,16 +146,16 @@ final class Map
     /** In parts of the plan, so that it fits any screen. The letters are as large as the place allows. */
     private static function spot(Plan $plan, Place $place): string
     {
-        $letters = min($place->height * 0.5, $place->width * 1.5 / max(1, mb_strlen($place->name)));
+        $letters = min((float) $place->height * 0.5, (float) $place->width * 1.5 / (float) max(1, mb_strlen($place->name)));
 
-        return 'left:' . self::part($place->x - $place->width / 2, $plan->width) . '%;top:' . self::part($place->y - $place->height / 2, $plan->height)
+        return 'left:' . self::part((float) $place->x - (float) $place->width / 2.0, $plan->width) . '%;top:' . self::part((float) $place->y - (float) $place->height / 2.0, $plan->height)
             . '%;width:' . self::part($place->width, $plan->width) . '%;height:' . self::part($place->height, $plan->height)
             . '%;font-size:' . self::part($letters, $plan->width) . 'cqw' . ($place->turned === 0 ? '' : ";transform:rotate({$place->turned}deg)");
     }
 
     private static function part(float $length, int $whole): string
     {
-        return (string) round($length / $whole * 100, 3);
+        return (string) round($length / (float) $whole * 100.0, 3);
     }
 
     private static function button(Event $event): string
