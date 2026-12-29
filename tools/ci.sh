@@ -246,6 +246,8 @@ on_mariadb() {
 		echo "ci: MariaDB (process $pid) runs in the job's scope"
 	fi
 	step "phpunit on MariaDB" "$@" php vendor/bin/phpunit || return 1
+	# Tests that never heard of it would have run on SQLite again, and passed.
+	MYSQL_PWD="$TEST_DB_PASSWORD" step "MariaDB has the tests' tables" "$engine" exec -e MYSQL_PWD "$job-db" mariadb -uwp -e "SELECT COUNT(*) AS options FROM wp_options" wp || return 1
 	unset TEST_DB_PASSWORD TEST_DB_HOST
 	"$engine" rm -f -v "$job-db" >/dev/null || return 1
 	[ -z "$pid" ] || [ ! -e "/proc/$pid" ] || { echo "ci: FAIL MariaDB still runs" >&2; return 1; }
